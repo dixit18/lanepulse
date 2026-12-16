@@ -1,4 +1,4 @@
-const key = "lanepulse-2";
+const key = "lanepulse-3";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
@@ -38,3 +38,4 @@ self.onfetch = (e) => {
         .then((r) => r || fetch(e.request)),
     );
 };
+
