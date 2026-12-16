@@ -8,15 +8,18 @@
     />
     <meta name="theme-color" content="#07151f" />
     <title>LanePulse — Multi-lane swimming pace clock</title>
-    <meta
-      name="description"
-      content="Run up to four swim intervals side by side on one screen. A shared countdown, independent send-offs, saved sets and offline practice."
-    />
+    <meta name="description" content="Time up to four swim lanes on one screen with independent send-offs, a shared start and optional beeps. Save and share sets without an account.">
     <link rel="stylesheet" href="style.css" />
     <link rel="icon" href="icon.png" />
     <link rel="apple-touch-icon" href="icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-  </head>
+  <link rel="canonical" href="https://dixit18.github.io/lanepulse/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dixit18.github.io/lanepulse/">
+<meta property="og:title" content="LanePulse — Multi-lane swimming pace clock">
+<meta property="og:description" content="Time up to four swim lanes on one screen with independent send-offs, a shared start and optional beeps. Save and share sets without an account.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "url": "https://dixit18.github.io/lanepulse/", "name": "LanePulse", "description": "Time up to four swim lanes on one screen with independent send-offs, a shared start and optional beeps. Save and share sets without an account.", "inLanguage": "en", "applicationCategory": "SportsApplication", "operatingSystem": "Any", "isAccessibleForFree": true}</script>
+</head>
   <body>
     <header>
       <a
@@ -82,7 +85,11 @@
       </div>
       <p id="hint"></p>
     </main>
-    <footer>
+    <section class="usage-guide" aria-label="Quick guide">
+  <h2>How to time different swim intervals together</h2><p>Choose Edit set and enter the lane numbers, repetitions and time between starts, including rest. For example, with intervals of 0:45 and 1:00 both groups start together. The first goes again at 45 seconds and the second at one minute.</p>
+  <details><summary>What does the beep mean?</summary><p>A beep marks a departure in at least one lane. Look for GO to see which lane starts. Done means the final interval has elapsed. Keep the screen visible because background tabs may silence the beep. A shared link copies settings without synchronizing devices.</p></details>
+</section>
+<footer>
       <button id="save">＋ Save set</button><button id="library">My sets</button
       ><span id="device"></span>
     </footer>
