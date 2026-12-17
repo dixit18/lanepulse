@@ -62,6 +62,24 @@ with sync_playwright() as w:
   if width==844 and len(sys.argv)>2:p.screenshot(path='../ops/deck.png')
  p.click('#full')
  assert not p.evaluate("document.body.classList.contains('deck')")
+ p.click('#start')
+ p.wait_for_timeout(450)
+ t=p.evaluate('elapsed()')
+ p.reload()
+ assert p.evaluate('mode')=='running'
+ assert p.evaluate('elapsed()')>=t
+ assert p.evaluate('sound')==False
+ p.click('#start')
+ assert p.locator('article.go').count()==0
+ frozen=p.evaluate('elapsed()')
+ for width in [390,1280]:
+  p.set_viewport_size(dict(width=width,height=820))
+  p.reload()
+  assert p.evaluate('mode')=='paused' and p.evaluate('elapsed()')==frozen
+  if len(sys.argv)>2:
+   p.screenshot(path=f'../ops/restored{width}.png')
+ p.click('#start')
+ assert p.evaluate('elapsed()')>=frozen
  if url.startswith('https://') or url.startswith('http://localhost'):
   p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
   p.wait_for_function('navigator.serviceWorker.controller !== null')
@@ -69,7 +87,13 @@ with sync_playwright() as w:
   p.reload()
   p.wait_for_selector('article')
   assert p.locator('article').count()==4
+  assert p.evaluate('mode')=='running' and p.evaluate('elapsed()')>=frozen
   print("Offline reload passed")
+ p.evaluate("()=>{const s=JSON.parse(sessionStorage[recoveryKey]);s.at-=100000000;sessionStorage[recoveryKey]=JSON.stringify(s)}")
+ p.reload()
+ assert p.evaluate("mode")=="done"
+ p.reload()
+ assert p.evaluate("mode")=="ready"
  assert not errs,errs
  print('Clock, pause, input, local sets, link, responsive checks passed')
  b.close()

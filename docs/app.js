@@ -90,7 +90,56 @@ function wave(index) {
     "</svg>"
   );
 }
-function reset() {
+const recoveryKey = "lanepulse.active.v1";
+function checkpoint() {
+  try {
+    if (mode !== "running" && mode !== "paused") {
+      sessionStorage.removeItem(recoveryKey);
+      return;
+    }
+    sessionStorage.setItem(
+      recoveryKey,
+      JSON.stringify({
+        config,
+        mode,
+        base,
+        at: performance.timeOrigin + stamp,
+        hash: location.hash,
+      }),
+    );
+  } catch {
+    /* Storage can be disabled. The clock still runs. */
+  }
+}
+function recover() {
+  if (performance.getEntriesByType("navigation")[0]?.type !== "reload") return;
+  try {
+    const s = JSON.parse(sessionStorage.getItem(recoveryKey));
+    if (
+      !s ||
+      !valid(s.config) ||
+      s.hash !== location.hash ||
+      !["running", "paused"].includes(s.mode) ||
+      !Number.isFinite(s.base) ||
+      !Number.isFinite(s.at)
+    )
+      return;
+    const delta = (performance.timeOrigin + performance.now() - s.at) / 1000;
+    const duration = Math.max(
+      ...s.config.lanes.map(([, seconds, reps]) => seconds * reps),
+    );
+    if (delta < 0 || s.base < -s.config.lead || s.base >= duration) return;
+    if (s.mode === "running") s.base += delta;
+    if (s.base >= duration) {
+      s.mode = "done";
+      s.base = duration;
+    }
+    return s;
+  } catch {
+    return;
+  }
+}
+function reset(saved) {
   cancelAnimationFrame(raf);
   mode = "ready";
   base = 0;
@@ -121,6 +170,11 @@ function reset() {
       bar: el.querySelector(".rail div"),
     };
   });
+  if (saved) {
+    mode = saved.mode;
+    previous = base = saved.base;
+    stamp = performance.now();
+  }
   ui();
   draw();
 }
@@ -128,6 +182,7 @@ function set(el, v) {
   if (el.textContent !== v) el.textContent = v;
 }
 function ui() {
+  checkpoint();
   const running = mode === "running",
     paused = mode === "paused",
     finished = mode === "done";
@@ -194,7 +249,7 @@ function draw() {
     const { el, s, r, digits, phase, rep, bar } = tile;
     const done = t >= s * r,
       offset = t % s,
-      go = !ready && !pre && !done && offset < 1;
+      go = live && !pre && !done && offset < 1;
     el.classList.toggle("done", done);
     el.classList.toggle("go", go);
     set(
@@ -215,13 +270,15 @@ function draw() {
         ? "Send-off"
         : done
           ? "Done"
-          : pre
-            ? "Starts in"
-            : go
-              ? "Push off"
-              : t >= s * (r - 1)
-                ? "To finish"
-                : "Next send-off",
+          : mode === "paused"
+            ? "Paused"
+            : pre
+              ? "Starts in"
+              : go
+                ? "Push off"
+                : t >= s * (r - 1)
+                  ? "To finish"
+                  : "Next send-off",
     );
     set(
       rep,
@@ -480,7 +537,7 @@ $("share").onclick = async () => {
 };
 $("help").onclick = () =>
   show(
-    '<h2>On deck</h2><p>Set a lane number, time between starts and number of repetitions for each group. Start once for every lane. GO marks each departure. The final interval counts down to Done.</p><p>Keep this page visible. The optional beep sounds for any departure. Use the display to identify the lane. Background tabs can silence sounds. Refreshing resets the clocks.</p><p>Saved setups stay in this browser. Sharing sends only the lane settings and delay. No accounts or tracking. GitHub Pages serves the site.</p><a href="../rally-arcade/">More from Rally Arcade ↗</a>',
+    '<h2>On deck</h2><p>Set a lane number, time between starts and number of repetitions for each group. Start once for every lane. GO marks each departure. The final interval counts down to Done.</p><p>Keep this page visible. The optional beep sounds for any departure. Use the display to identify the lane. Background tabs can silence sounds. With session storage enabled, refreshing this tab restores running or paused clocks. Turn sound back on after refreshing.</p><p>Saved setups stay in this browser. Sharing sends only the lane settings and delay. No accounts or tracking. GitHub Pages serves the site.</p><a href="../rally-arcade/">More from Rally Arcade ↗</a>',
   );
 function setDeck(on) {
   document.body.classList.toggle("deck", on);
@@ -528,6 +585,8 @@ window.addEventListener("hashchange", () => {
   }
 });
 updateSound();
-reset();
+const recovered = recover();
+if (recovered) config = recovered.config;
+reset(recovered);
 if ("serviceWorker" in navigator && location.protocol !== "file:")
   navigator.serviceWorker.register("sw.js").catch(() => {});

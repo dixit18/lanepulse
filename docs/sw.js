@@ -1,4 +1,4 @@
-const key = "lanepulse-3";
+const key = "lanepulse-4";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
